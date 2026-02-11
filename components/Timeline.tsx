@@ -10,16 +10,61 @@ import {
 } from "framer-motion";
 import Image from "next/image";
 
+/* ───────────────────────────────────────────
+   CONFIG
+─────────────────────────────────────────── */
 const POLAROID_WIDTH = 220;
 const GAP = 24;
 const BASE_WIDTH = 360;
 
+// 💘 FECHA INICIO RELACIÓN
+const START_DATE = new Date("2023-07-18T00:00:00");
+
+/* ───────────────────────────────────────────
+   CONTADOR
+─────────────────────────────────────────── */
+function useLoveCounter() {
+  const [time, setTime] = useState({
+    years: 0,
+    months: 0,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+  });
+
+  useEffect(() => {
+    const calc = () => {
+      const now = new Date();
+
+      let diff = now.getTime() - START_DATE.getTime();
+
+      const minutes = Math.floor(diff / 60000) % 60;
+      const hours = Math.floor(diff / 3600000) % 24;
+      const days = Math.floor(diff / 86400000) % 30;
+      const months = Math.floor(diff / (86400000 * 30)) % 12;
+      const years = Math.floor(diff / (86400000 * 365));
+
+      setTime({ years, months, days, hours, minutes });
+    };
+
+    calc();
+    const i = setInterval(calc, 60000);
+    return () => clearInterval(i);
+  }, []);
+
+  return time;
+}
+
+/* ───────────────────────────────────────────
+   COMPONENTE
+─────────────────────────────────────────── */
 export default function Timeline() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const counter = useLoveCounter();
 
   const [lineWidth, setLineWidth] = useState(4000);
 
-  // ─── Cálculo aproximado de línea ─────────────────
+  // Cálculo ancho línea
   useEffect(() => {
     let total = 0;
 
@@ -28,14 +73,16 @@ export default function Timeline() {
         item.images.length * (POLAROID_WIDTH + GAP);
 
       const block = Math.max(BASE_WIDTH, imagesWidth);
-
       total += block + 160;
     });
+
+    // espacio extra para el final y seguir scroll
+    total += 900;
 
     setLineWidth(total);
   }, []);
 
-  // ─── Scroll tipo película ────────────────────────
+  // Scroll tipo película
   const { scrollXProgress } = useScroll({
     container: containerRef,
   });
@@ -45,8 +92,8 @@ export default function Timeline() {
     damping: 30,
   });
 
-  const cameraY = useTransform(smooth, [0, 1], [25, -25]);
-  const cameraScale = useTransform(smooth, [0, 1], [1.03, 0.98]);
+  const cameraY = useTransform(smooth, [0, 1], [20, -20]);
+  const cameraScale = useTransform(smooth, [0, 1], [1.02, 0.98]);
 
   // Scroll vertical → horizontal
   useEffect(() => {
@@ -69,17 +116,22 @@ export default function Timeline() {
   return (
     <div
       ref={containerRef}
-      className="relative w-screen h-screen overflow-x-scroll overflow-y-hidden bg-[#faf6f2]"
+      className="relative w-screen h-screen overflow-x-scroll overflow-y-hidden bg-[#fbf7f4]"
     >
-      {/* Grano y viñeta */}
+      {/* ───── AMBIENTE ───── */}
       <div className="pointer-events-none fixed inset-0 bg-[url('/grain.png')] opacity-20 mix-blend-multiply" />
-      <div className="pointer-events-none fixed inset-0 bg-gradient-to-r from-black/10 via-transparent to-black/10" />
+      <div className="pointer-events-none fixed inset-0 bg-gradient-to-r from-rose-100/20 via-transparent to-rose-100/20" />
+
+      {/* CONTADOR MINI FIJO */}
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-white/70 backdrop-blur px-4 py-2 rounded-full shadow text-xs text-rose-700 tracking-wide">
+        💘 {counter.years}a • {counter.months}m • {counter.days}d
+      </div>
 
       <motion.div
         style={{ y: cameraY, scale: cameraScale }}
         className="relative flex items-center px-40 gap-40 min-h-full"
       >
-        {/* ─── LÍNEA ───────────────── */}
+        {/* ───── LÍNEA ───── */}
         <motion.div
           className="absolute top-1/2 -translate-y-1/2 h-[2px] bg-rose-300"
           style={{
@@ -89,6 +141,7 @@ export default function Timeline() {
           }}
         />
 
+        {/* ───── ITEMS ───── */}
         {timeline.map((item, index) => {
           const isTop = index % 2 === 0;
 
@@ -103,7 +156,7 @@ export default function Timeline() {
               className="relative flex flex-col items-center"
               style={{ width: itemWidth }}
             >
-              {/* ─── POLAROIDS ───────────────── */}
+              {/* POLAROIDS */}
               <motion.div
                 initial={{
                   opacity: 0,
@@ -183,25 +236,57 @@ export default function Timeline() {
           );
         })}
 
-        {/* ─── FINAL CINEMÁTICO ───────────────── */}
+        {/* ───── FINAL REAL ───── */}
         <motion.div
-          className="min-w-[520px] flex flex-col items-center justify-center text-center"
-          initial={{ opacity: 1, y: 40 }}
-          whileInView={{ opacity: 34, y: 58 }}
+          className="min-w-[720px] flex flex-col items-center justify-center text-center px-20"
+          initial={{ opacity: 0, y: 40 }}
+          whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.6 }}
         >
           <p className="text-rose-400 tracking-[0.3em] text-xs mb-4">
-            14 • FEBRERO • 2026
+            NUESTRO TIEMPO JUNTOS
           </p>
 
+          {/* CONTADOR GRANDE */}
+          <div className="grid grid-cols-3 gap-6 text-rose-700 mb-8">
+            <div>
+              <p className="text-4xl font-serif">{counter.years}</p>
+              <p className="text-xs">años</p>
+            </div>
+
+            <div>
+              <p className="text-4xl font-serif">{counter.months}</p>
+              <p className="text-xs">meses</p>
+            </div>
+
+            <div>
+              <p className="text-4xl font-serif">{counter.days}</p>
+              <p className="text-xs">días</p>
+            </div>
+
+            <div>
+              <p className="text-2xl">{counter.hours}</p>
+              <p className="text-[10px]">horas</p>
+            </div>
+
+            <div>
+              <p className="text-2xl">{counter.minutes}</p>
+              <p className="text-[10px]">minutos</p>
+            </div>
+
+            <div>
+              <p className="text-2xl">∞</p>
+              <p className="text-[10px]">futuro</p>
+            </div>
+          </div>
+
           <h2 className="text-3xl font-serif text-rose-700 italic mb-6">
-            Esta historia continuará…
+            Y lo mejor todavía no lo vivimos
           </h2>
 
           <p className="max-w-md text-rose-600 text-sm leading-relaxed">
-            Porque todo lo que vivimos hasta hoy  
-            no es un final,  
-            es apenas el comienzo de algo mucho más grande.
+            Todo esto fue solo el prólogo  
+            de la historia más linda de mi vida.
           </p>
 
           <motion.div
@@ -215,6 +300,9 @@ export default function Timeline() {
             💘
           </motion.div>
         </motion.div>
+
+        {/* ESPACIO PARA SEGUIR SCROLL */}
+        <div className="min-w-[400px]" />
       </motion.div>
     </div>
   );
